@@ -1,7 +1,6 @@
 """Low-level video helpers: probing, shot detection, frame extraction."""
 import cv2, numpy as np
-import subprocess
-import imageio_ffmpeg
+
 
 def probe(path):
     cap = cv2.VideoCapture(path)
@@ -86,12 +85,3 @@ def contact_sheet(path, times, cols=6, tile_h=240):
 
 def sharpness(frame):
     return float(cv2.Laplacian(cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY), cv2.CV_64F).var())
-
-def make_proxy(path, height=480, fps=10):
-    out = str(path) + ".proxy.mp4"
-    subprocess.run(
-        [imageio_ffmpeg.get_ffmpeg_exe(), "-y", "-threads", "1", "-i", str(path),
-         "-vf", f"scale=-2:{height},fps={fps}", "-an", "-c:v", "libx264",
-         "-preset", "ultrafast", "-crf", "30", "-threads", "1", out],
-        check=True, capture_output=True)
-    return out

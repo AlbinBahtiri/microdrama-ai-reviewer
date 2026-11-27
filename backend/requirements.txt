@@ -7,4 +7,3 @@ anthropic>=0.40
 imageio-ffmpeg>=0.5
 openai>=1.0.0
 python-dotenv>=1.0.0
-imageio-ffmpeg==0.6.0
