@@ -67,29 +67,45 @@ export default function App() {
     let timer;
 
     async function checkStatus() {
-      try {
-        const response = await fetch(`${API_URL}/api/episodes/${id}`);
+  try {
+    const response = await fetch(
+      `${API_URL}/api/episodes/${id}`
+    );
 
-        if (!response.ok) {
-          throw new Error("Could not retrieve episode status.");
-        }
+    if (cancelled) return;
 
-        const data = await response.json();
+    if (!response.ok) {
+      setState({
+        status: "error",
+        message: `Server error ${response.status}. The server may have restarted. Upload again.`,
+        issues: [],
+      });
 
-        if (cancelled) return;
-
-        setState(data);
-
-        if (data.status !== "running") {
-          clearInterval(timer);
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setError(err.message || "Failed to check review progress.");
-          clearInterval(timer);
-        }
-      }
+      clearInterval(timer);
+      return;
     }
+
+    const data = await response.json();
+
+    if (cancelled) return;
+
+    setState(data);
+
+    if (data.status !== "running") {
+      clearInterval(timer);
+    }
+  } catch (err) {
+    if (!cancelled) {
+      setState({
+        status: "error",
+        message: "Could not connect to the server. Please try again.",
+        issues: [],
+      });
+
+      clearInterval(timer);
+    }
+  }
+}
 
     checkStatus();
     timer = setInterval(checkStatus, 2000);
