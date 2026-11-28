@@ -14,3 +14,4 @@ COPY backend/ backend/
 COPY --from=ui /ui/dist frontend/dist
 WORKDIR /app/backend
 CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
+ENV OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1

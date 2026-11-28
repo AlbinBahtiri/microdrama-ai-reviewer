@@ -6,8 +6,8 @@ from openai import OpenAI
 from dotenv import load_dotenv
 load_dotenv()
 MODEL = os.getenv("REVIEW_MODEL", "meta-llama/llama-4-scout-17b-16e-instruct")
-_client = None
-
+_client = OpenAI(api_key=os.environ["GROQ_API_KEY"], base_url="https://api.groq.com/openai/v1",
+                 timeout=45, max_retries=1)
 
 def client():
     global _client
