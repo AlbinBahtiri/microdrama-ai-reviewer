@@ -2,6 +2,7 @@ import shutil, threading, time
 import cv2, numpy as np
 from concurrent.futures import ThreadPoolExecutor
 from . import video, faces, audio, vlm
+from pathlib import Path
 
 MIN_CONF, MAX_SHOTS, WORKERS = 0.55, 12, 2
 CATS = {"Character consistency", "Continuity", "Visual defects", "Audio", "Story"}
@@ -50,7 +51,7 @@ def _review_shot(fr, k, shots, sigs):
 def review(path, progress=lambda p, m: None):
     cv2.setNumThreads(1)
     t0 = time.time()
-    outdir = str(path) + "_frames"
+    outdir = str(Path(path).parent / "frames_tmp")
     try:
         progress(0.03, "Preparing video")
         fr = video.Frames(*video.extract_frames(path, outdir))

@@ -94,11 +94,10 @@ def status(eid: str):
 
 @app.get("/api/episodes/{eid}/video")
 def video(eid: str):
-    files = list((DATA / eid).glob("video.*"))
-
+    files = [p for p in (DATA / eid).glob("video.*")
+             if p.is_file() and not p.name.endswith(".proxy.mp4")]
     if not files:
         raise HTTPException(404)
-
     return FileResponse(files[0])
 
 
