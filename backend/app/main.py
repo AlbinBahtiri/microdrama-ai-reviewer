@@ -10,14 +10,11 @@ from .pipeline.reviewer import review
 
 app = FastAPI(title="Episode Reviewer")
 
+FRONTEND_URL = os.getenv("FRONTEND_URL")
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        origin for origin in [
-            "http://localhost:5173",
-            os.getenv("FRONTEND_URL")
-        ] if origin
-    ],
+    allow_origins=[FRONTEND_URL] if FRONTEND_URL else [],
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
