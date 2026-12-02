@@ -1,0 +1,14 @@
+# Keep secrets, local environments and generated data out of the image
+.git
+**/.env
+**/.env.*
+backend/.venv/
+backend/.venv2/
+**/venv/
+**/.venv/
+backend/data/
+backend/eval_results/
+**/__pycache__/
+**/*.pyc
+frontend/node_modules/
+frontend/dist/

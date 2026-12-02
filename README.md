@@ -2,6 +2,21 @@
 
 Upload a microdrama episode and get timecoded review notes (category, one-sentence description, severity) next to the player, plus a short summary of what happens in the episode. Click a note to jump to that moment.
 
+
+## Project structure
+
+```
+backend/app/main.py              FastAPI: upload, review status, video, serves the built UI
+backend/app/eval.py              accuracy against the strategists' notes.json
+backend/app/pipeline/video.py    frame extraction, shot detection, image grids and contact sheets
+backend/app/pipeline/pacing.py   measured pacing checks (long shots, slow stretches)
+backend/app/pipeline/audio.py    measured audio checks (missing track, cut-off sound, dead air)
+backend/app/pipeline/transcribe.py  timecoded dialogue (Whisper on Groq)
+backend/app/pipeline/vlm.py      Claude calls and prompts
+backend/app/pipeline/reviewer.py the pipeline that ties it together
+frontend/src/App.jsx             upload, player, summary and clickable notes
+```
+
 ## Run locally
 
 Windows (PowerShell):
@@ -50,12 +65,13 @@ The UI runs on :5173 and proxies `/api` to the backend.
 
 ## Deploy (live link)
 
+The live demo runs on Render as a Docker web service built from this repo. The image serves the built UI and the API on one port; set `ANTHROPIC_API_KEY` and `GROQ_API_KEY` in the service's environment settings.
+
+To run the same container locally:
 ```bash
 docker build -t reviewer .
 docker run -p 8000:8000 -e ANTHROPIC_API_KEY=... -e GROQ_API_KEY=... reviewer
 ```
-
-The container serves the built UI and the API on one port. It runs as-is on Render, Railway or Fly.io; set the environment variables in the service settings.
 
 ## Measure accuracy
 
@@ -63,7 +79,7 @@ The container serves the built UI and the API on one port. It runs as-is on Rend
 
 ```bash
 cd backend
-python -m app.eval "C:/Users/albin/OneDrive/Desktop/Foxelli/microdrama-review-examples" -v
+python -m app.eval "<path>/microdrama-review-examples" -v
 python -m app.eval "<examples>" --only "Episode 04 v1" -v   # one cut
 python -m app.eval "<examples>" --cached -v                 # re-score saved reviews without re-running
 ```
