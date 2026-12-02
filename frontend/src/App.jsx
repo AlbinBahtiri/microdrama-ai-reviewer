@@ -169,8 +169,20 @@ export default function App() {
           />
 
           <div className="list">
+            {state?.status === "done" && state.summary && (
+              <div className="summary">
+                <h2>Episode summary</h2>
+                <p>{state.summary}</p>
+              </div>
+            )}
+
             {state?.status === "done" && (
-              <p>{issues.length} issues found</p>
+              <p>
+                {issues.length} issues found
+                {state.stats?.seconds
+                  ? ` · reviewed in ${Math.round(state.stats.seconds)} s`
+                  : ""}
+              </p>
             )}
 
             {state?.status === "error" && (
@@ -188,7 +200,10 @@ export default function App() {
                   }`}
                   onClick={() => jump(issue, index)}
                 >
-                  <b>{tc(issue.t)}</b>{" "}
+                  <b>
+                    {tc(issue.t)}
+                    {issue.end > issue.t + 1 ? `–${tc(issue.end)}` : ""}
+                  </b>{" "}
                   <span className="tag">
                     {issue.category}
                   </span>{" "}

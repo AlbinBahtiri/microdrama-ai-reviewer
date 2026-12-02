@@ -20,3 +20,6 @@ __pycache__/
 node_modules/
 frontend/node_modules/
 frontend/.env
+
+# Accuracy runs
+backend/eval_results/

@@ -11,3 +11,6 @@ li.critical { border-left-color:var(--crit); } li.on, li:hover { border-color:va
 .tag { color:var(--dim); margin:0 6px; } .sev { font-size:12px; color:var(--dim); } .err { color:var(--crit); } .empty { color:var(--dim); margin-top:40px; }
 progress { width:100%; }
 @media (max-width:760px) { .grid { grid-template-columns:1fr; } }
+.summary { background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:10px 12px; }
+.summary h2 { font-size:14px; margin:0 0 4px; color:var(--dim); text-transform:uppercase; letter-spacing:.04em; }
+.summary p { margin:0; }

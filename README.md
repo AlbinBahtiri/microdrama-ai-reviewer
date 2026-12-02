@@ -1,6 +1,6 @@
 # Episode reviewer
 
-Upload a microdrama episode, get timecoded issues (category, description, severity) next to the player.
+Upload a microdrama episode and get timecoded review notes (category, one-sentence description, severity) next to the player, plus a short summary of what happens in the episode. Click a note to jump to that moment.
 
 ## Run locally
 
@@ -10,8 +10,6 @@ cd backend
 python -m venv .venv2
 .venv2\Scripts\activate
 pip install -r requirements.txt
-$env:GROQ_API_KEY="gsk_..."
-$env:REVIEW_MODEL="qwen/qwen3.8-27b"
 uvicorn app.main:app
 ```
 
@@ -21,9 +19,13 @@ cd backend
 python3 -m venv .venv2
 source .venv2/bin/activate
 pip install -r requirements.txt
-export GROQ_API_KEY=gsk_...
-export REVIEW_MODEL=qwen/qwen3.8-27b
 uvicorn app.main:app
+```
+
+Put the keys in `backend/.env`:
+```
+ANTHROPIC_API_KEY=sk-ant-...
+GROQ_API_KEY=gsk_...
 ```
 
 The API runs on :8000. In a second terminal:
@@ -33,42 +35,54 @@ npm install
 npm run dev
 ```
 
-The UI runs on :5173 and proxies `/api` to the backend. Alternatively, put `GROQ_API_KEY` and `REVIEW_MODEL` in `backend/.env`.
+The UI runs on :5173 and proxies `/api` to the backend.
 
 ## Environment variables
 
 | Variable | Description |
 |---|---|
-| `GROQ_API_KEY` | Groq API key used for the vision model calls |
-| `REVIEW_MODEL` | A Groq vision-capable model, e.g. `qwen/qwen3.8-27b` |
+| `ANTHROPIC_API_KEY` | Claude API key, used for the vision and story calls |
+| `GROQ_API_KEY` | Groq key, used only for Whisper transcription. Optional: without it the review runs with no dialogue |
+| `CLAUDE_GRID_MODEL` | Model for the per-shot grids. Default `claude-haiku-5-5` |
+| `CLAUDE_STORY_MODEL` | Model for the story pass and summary. Default `claude-sonnet-5-5` |
+| `REVIEW_WORKERS` | Parallel grid calls. Default 4 |
+| `REVIEW_OFFLINE` | `1` = skip all model calls and run only the measured checks (for testing, never in `.env`) |
 
 ## Deploy (live link)
 
 ```bash
 docker build -t reviewer .
-docker run -p 8000:8000 -e GROQ_API_KEY=gsk_... -e REVIEW_MODEL=qwen/qwen3.8-27b reviewer
+docker run -p 8000:8000 -e ANTHROPIC_API_KEY=... -e GROQ_API_KEY=... reviewer
 ```
 
-The container serves the built UI and the API on one port. It runs as-is on Render, Railway or Fly.io; set the two environment variables in the service settings.
+The container serves the built UI and the API on one port. It runs as-is on Render, Railway or Fly.io; set the environment variables in the service settings.
 
 ## Measure accuracy
-Jsons for the videos that we run locally are saved into backend/data
 
-Put the strategist notes as JSON (`[{"t": 12.5, "category": "Continuity", "text": "..."}]`):
+`app/eval.py` runs the review on every cut in the example folder that has strategist notes and compares:
 
 ```bash
 cd backend
-python -m app.eval ../examples/ep1.mp4 ../examples/ep1_notes.json
+python -m app.eval "C:/Users/albin/OneDrive/Desktop/Foxelli/microdrama-review-examples" -v
+python -m app.eval "<examples>" --only "Episode 04 v1" -v   # one cut
+python -m app.eval "<examples>" --cached -v                 # re-score saved reviews without re-running
 ```
+
+- **found (span)**: a note lies inside an issue's time span (± `--tol`, default 3 s). Pacing issues cover a whole shot or stretch.
+- **point**: an issue's timecode is within ± `--tol` of the note.
+- **precision**: share of issues that match some note. This is a lower bound, because strategists don't write down everything.
+
+Reviews are cached in `backend/eval_results/`, with a `summary.json` that also records model calls, tokens and time.
 
 ## How it sees the video
 
-Evidence first, model second:
+Measure first, then ask the model narrow questions. See [WRITEUP.md](WRITEUP.md) for the reasoning and the accuracy numbers.
 
-1. ffmpeg decodes the episode once into low-resolution frames.
-2. OpenCV segments the episode into shots.
-3. Per shot, measured hints are computed: face, hair and outfit colour similarity against the previous shot, and sharpness.
-4. One narrow vision-model call per shot, with labelled frames that include the last frame of the previous shot.
-5. Deterministic audio analysis (ffmpeg and numpy): missing track, volume jumps, abrupt cuts, dead air.
-6. A story pass on a timecoded contact sheet.
-7. Confidence filter and de-duplication.
+1. ffmpeg decodes the episode once into 480p frames at 4 fps. In parallel, Whisper transcribes the dialogue with timecodes.
+2. Shot detection combines colour-histogram drops, structural spikes (brightness-normalised thumbnails, which catch cuts between dark shots with the same palette), and gradual transitions.
+3. Per-shot measurements: length, motion, face scale, and face/hair/outfit colour signatures.
+4. Deterministic pacing checks: shots that hold too long, and slow stretches of 10 s or more with few cuts and little motion. Limits adapt to the episode's own median shot length.
+5. Deterministic audio checks: missing track, sound cut off at an edit, dead air.
+6. Vision model (Haiku) on grids of 6 consecutive shots, with the first, middle and last frame of each, plus the dialogue spoken during them. Every shot is covered, and every cut is seen inside one image.
+7. Story pass (Sonnet) on per-shot contact sheets, the shot list and the transcript. It returns the episode summary and the story notes.
+8. Merge: notes made by the model need confidence ≥ 0.5; notes on black frames and "changes inside one shot" (missed cuts) are dropped; duplicates are removed; the list is capped at 25.

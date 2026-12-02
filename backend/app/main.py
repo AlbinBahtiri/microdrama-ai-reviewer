@@ -31,9 +31,9 @@ def _run(eid, path):
         def prog(p, m):
             STATE[eid].update(progress=p, message=m)
 
-        issues = review(str(path), prog)
+        result = review(str(path), prog)
 
-        (DATA / eid / "result.json").write_text(json.dumps(issues))
+        (DATA / eid / "result.json").write_text(json.dumps(result))
 
         STATE[eid].update(
             status="done",
@@ -83,9 +83,15 @@ def status(eid: str):
     if st is None:
         raise HTTPException(404)
 
+    result = json.loads(res.read_text()) if res.exists() else {}
+    if isinstance(result, list):  # results saved by older versions
+        result = {"issues": result}
+
     return {
         **st,
-        "issues": json.loads(res.read_text()) if res.exists() else []
+        "issues": result.get("issues", []),
+        "summary": result.get("summary", ""),
+        "stats": result.get("stats", {}),
     }
 
 
